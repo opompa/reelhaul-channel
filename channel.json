@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "generated": "2026-12-05T17:21:49-06:00",
+  "generated": "2026-12-05T18:11:29-06:00",
   "rules": {
     "version": 18,
-    "file": "https://raw.githubusercontent.com/opompa/reelhaul-channel/main/save-post.ps1",
+    "file": "https://raw.githubusercontent.com/opompa/reelhaul-channel/pack-v18/save-post.ps1",
     "sha256": "d8ae450fd980edf0c0ddb68a3989026fb2a6f73fe429682b6d7541f3d6715338",
     "bytes": 54307,
     "notes": "picture lists for Instagram and TikTok, gate and throttle wording, sizes read from the site"
