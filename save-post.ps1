@@ -56,23 +56,8 @@ $curl = 'C:\WINDOWS\system32\curl.exe'
 # ReelHaul needs ffmpeg to fuse a separate video track and audio track into one file. A test, or a copy the app
 # ships later, points both tools elsewhere with this variable. When ffmpeg is missing the engine chooses a
 # single file that already carries its sound - lower quality, never silent - and the run says so out loud.
-# ffmpeg, in the order the app itself uses (main.rs ffmpeg_path, changed 2026-12-05 step 6f): first the directory
-# the app passes down - it hands the helper the very copy it chose, so a merge and a picture never disagree about
-# which ffmpeg on this machine is the right one - then the copy the app owns under %LOCALAPPDATA%\ReelHaul\ffmpeg,
-# then the usual machine places, then PATH. Step 6e measured the need: an installed build shipped ffmpeg beside its
-# own exe and nothing on the app side knew to look there. The helper has no exe to be beside, so it does not try.
-function Resolve-FfmpegDir {
-  $cands = @()
-  if ($env:REELHAUL_FFMPEG_DIR) { $cands += $env:REELHAUL_FFMPEG_DIR }
-  if ($env:LOCALAPPDATA) { $cands += (Join-Path $env:LOCALAPPDATA 'ReelHaul\ffmpeg') }
-  $cands += 'C:\FFMPEG\bin'
-  $cands += 'C:\Program Files\ffmpeg\bin'
-  foreach ($d in ($env:PATH -split ';')) { $t = "$d".Trim().TrimEnd('\'); if ($t) { $cands += $t } }
-  foreach ($d in $cands) { if (Test-Path -LiteralPath (Join-Path $d 'ffmpeg.exe')) { return $d } }
-  'C:\FFMPEG\bin'
-}
-$ffmpegDir = Resolve-FfmpegDir
-$ffprobe = Join-Path $ffmpegDir 'ffprobe.exe'
+$ffmpegDir = if ($env:REELHAUL_FFMPEG_DIR) { $env:REELHAUL_FFMPEG_DIR } else { 'C:\FFMPEG\bin' }
+$ffprobe = if ($env:REELHAUL_FFMPEG_DIR) { (Join-Path $env:REELHAUL_FFMPEG_DIR 'ffprobe.exe') } else { 'C:\FFMPEG\bin\ffprobe.exe' }
 $ffmpegPresent = Test-Path -LiteralPath (Join-Path $ffmpegDir 'ffmpeg.exe')
 $fmtNote = ''
 $root = (Resolve-Path '.').Path
