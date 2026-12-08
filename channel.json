@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated": "2026-12-05T18:11:29-06:00",
+  "generated": "2026-12-08T05:34:06-06:00",
   "rules": {
     "version": 18,
     "file": "https://raw.githubusercontent.com/opompa/reelhaul-channel/pack-v18/save-post.ps1",
@@ -17,9 +17,9 @@
     "note": "the app compares its engine with the newest upstream build of either repo and takes the newer one"
   },
   "app": {
-    "version": "0.3.0",
-    "url": "",
-    "note": "self-update is wired in Step 6; the app reports a newer version it cannot yet install"
+    "version": "0.1.2",
+    "feed": "https://github.com/opompa/reelhaul-releases/releases/latest/download/latest.json",
+    "note": "the app checks this feed for a newer ReelHaul, verifies the bundle signature, and installs it with your permission"
   },
   "sites": [
     {
