@@ -91,6 +91,30 @@ if ($Cookies) {
   else { $cookieNote = 'the cookies file named here is not there, so this run stayed anonymous' }
 }
 $ck = if ($cookieFile) { @('--cookies', $cookieFile) } else { @() }
+# YouTube now sets an "n challenge" that yt-dlp can only solve by running a JavaScript runtime, and
+# yt-dlp permits deno by default alone. With no runtime the engine comes back with storyboards only
+# and a video download fails with "No video formats found" (measured 2026-12-08 on engine build
+# 2026.12.07.232651; the same download with --js-runtimes node succeeds). Find a runtime - on PATH,
+# or bundled beside the engine - and permit it by name and full path, so the fix never depends on
+# how the app's environment happens to be set up. When none is found the run stays as it was and
+# the report says so, so the window can explain it instead of blaming the site.
+$jsRuntime = ''
+foreach ($jc in @('deno', 'node')) {
+  $cmd = Get-Command $jc -EA SilentlyContinue
+  if ($cmd -and $cmd.Source -and [System.IO.Path]::GetExtension($cmd.Source) -eq '.exe') { $jsRuntime = $jc + ':' + $cmd.Source; break }
+}
+if (-not $jsRuntime) {
+  $engineDir = Split-Path $Engine -EA SilentlyContinue
+  if ($engineDir) {
+    foreach ($jc in @('deno', 'node')) {
+      $jp = Join-Path $engineDir ($jc + '.exe')
+      if (Test-Path -LiteralPath $jp) { $jsRuntime = $jc + ':' + $jp; break }
+    }
+  }
+}
+$jsRuntimeName = ''
+if ($jsRuntime) { $jsRuntimeName = ($jsRuntime -split ':')[0]; $ck = @($ck) + @('--js-runtimes', $jsRuntime) }
+$jsRuntimeNote = if ($jsRuntimeName) { '' } else { 'no JavaScript runtime (deno or node) was found on this PC, so YouTube video downloads may come back empty until one is installed' }
 $ckCurl = if ($cookieFile) { @('--cookie', $cookieFile) } else { @() }
 $cookieCount = 0
 $cookieDomains = @()
@@ -322,6 +346,8 @@ function Emit-Report([string]$dir, [hashtable]$extra) {
     engine_warnings = $warn
     cookies_used    = $cookieCount
     cookies_note    = $cookieNote
+    js_runtime      = $jsRuntimeName
+    js_runtime_note = $jsRuntimeNote
     max_height      = $MaxHeight
     ffmpeg_present  = $ffmpegPresent
     ffmpeg_note     = $fmtNote
