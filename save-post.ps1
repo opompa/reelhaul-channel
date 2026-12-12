@@ -467,6 +467,24 @@ function Looks-Like-List([string]$u) {
 
 $looksLikeList = [bool]$Playlist -or ((-not $NoPlaylist) -and (Looks-Like-List $Url))
 
+# A YouTube channel root (@handle, /channel/ID, /user/X, /c/name) answers as the channel's own tabs -
+# "Videos", "Shorts" - rather than the posts inside them, which made a followed creator look like two
+# empty folders. Pointing the flat read at the Videos tab is what turns a channel into a feed of the
+# creator's newest posts.
+if ($looksLikeList -and $Url -match '(?i)youtube') {
+  try {
+    $u2 = [System.Uri]$Url
+    $segs2 = @($u2.AbsolutePath.Split('/') | Where-Object { $_ })
+    $isRoot = ($segs2.Count -ge 1 -and $segs2[0] -match '^@') -or
+              ($segs2.Count -eq 2 -and ($segs2[0] -eq 'channel' -or $segs2[0] -eq 'user' -or $segs2[0] -eq 'c'))
+    $hasTab = $segs2.Count -ge 2 -and ($segs2[1] -in @('videos', 'shorts', 'streams', 'playlists', 'community'))
+    if ($isRoot -and -not $hasTab) {
+      $Url = $u2.AbsoluteUri.TrimEnd('/') + '/videos'
+      Say ("  a channel root lists its own tabs, so reading the Videos tab instead")
+    }
+  } catch { }
+}
+
 if ($looksLikeList) {
   $cap = if ($MaxItems -gt 0) { $MaxItems } else { 50 }
   $from = if ($StartItem -gt 0) { $StartItem } else { 1 }
