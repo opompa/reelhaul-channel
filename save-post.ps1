@@ -141,6 +141,7 @@ $notes = New-Object System.Collections.Generic.List[string]
 $saved = New-Object System.Collections.Generic.List[object]
 $gate = ''
 $throttle = ''
+$unreadable = ''
 $chosen = $null
 $ladderRows = @()
 $postId = ''        # the site's own id for this post: it is what lets two posts share a title
@@ -344,6 +345,8 @@ function Emit-Report([string]$dir, [hashtable]$extra) {
     gate_note       = $gate
     throttled       = ($throttle -ne '')
     throttle_note   = $throttle
+    unreadable      = ($unreadable -ne '')
+    unreadable_note = $unreadable
     engine_warnings = $warn
     cookies_used    = $cookieCount
     cookies_note    = $cookieNote
@@ -688,6 +691,12 @@ $throttleNote = "(?i)not granting access|empty media response|rate.?limit|too ma
 if ($warn -match $throttleNote) { $throttle = 'the site is refusing anonymous lookups right now: this usually clears within a few minutes' }
 $meta = $null
 if ($jsonLine) { try { $meta = $jsonLine | ConvertFrom-Json -EA Stop } catch { Say '    the engine answer was not readable as data' } }
+# a site that changed its page and the reading tool cannot parse it is a third fault, distinct from a
+# sign-in gate and from a rate limit: the fix is on ReelHaul's side (a newer engine or rule pack), not
+# something the user can do by signing in or waiting a few minutes. Saying so plainly is the blocking rule.
+if (-not $meta -and $warn -match "(?i)unable to extract|marked as broken|no video formats found|unsupported site|is not a valid url") {
+  $unreadable = 'the site changed its page and the reading tool cannot parse this link right now. This is a known issue and the fix is on the way - ReelHaul updates its reading tool on its own. A specific post link from the same site may still work.'
+}
 $postId = Id-From $meta $Url
 if ($meta) {
   $fmts = @($meta.formats)

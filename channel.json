@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "generated": "2026-12-12T01:28:44-06:00",
+  "generated": "2026-12-12T01:35:56-06:00",
   "rules": {
-    "version": 21,
-    "file": "https://raw.githubusercontent.com/opompa/reelhaul-channel/pack-v21/save-post.ps1",
-    "sha256": "893fa682016bec837164922230c29ff8e99c0861fa4b7269093818d9200cb953",
-    "bytes": 58225,
+    "version": 22,
+    "file": "https://raw.githubusercontent.com/opompa/reelhaul-channel/pack-v22/save-post.ps1",
+    "sha256": "50d2039e2a72a8153dd5e04ab457600a22af2249ecc7e2a1fb53e5a2492ecee4",
+    "bytes": 59021,
     "notes": "picture lists for Instagram and TikTok, gate and throttle wording, sizes read from the site"
   },
   "engine": {
