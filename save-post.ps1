@@ -39,6 +39,7 @@ param(
   [switch]$NoPlaylist,
   [int]$MaxItems = 50,
   [int]$MaxHeight = 0,
+  [string]$Format = '',
   [string]$ThumbDir = '',
   [int]$StartItem = 1,
   [string]$NamePrefix = '',
@@ -349,6 +350,7 @@ function Emit-Report([string]$dir, [hashtable]$extra) {
     js_runtime      = $jsRuntimeName
     js_runtime_note = $jsRuntimeNote
     max_height      = $MaxHeight
+    format          = $Format
     ffmpeg_present  = $ffmpegPresent
     ffmpeg_note     = $fmtNote
     thumb_path      = $thumbPath
@@ -738,20 +740,43 @@ if ($meta -and $videoFormats.Count -gt 0) {
     $target = Unique-Path $base
     $script:mediaDir = $out
     $ea = @('--ffmpeg-location', $ffmpegDir, '-o', ('{0}.%(ext)s' -f $target)) + $ck
-    # A picked quality has to be asked for by name: left alone, the engine takes whatever it likes. Video at or
-    # under that height plus the best audio track, merged into one file. Without ffmpeg the engine falls back to
-    # one file that already carries sound, so the promise becomes "best single file at that size", not a lie.
-    if ($MaxHeight -gt 0) {
+    # The format the person picked in the window is asked for here. mp3 means sound only, so the quality does
+    # not apply to it. mkv and mp4 mean the container of the merged file, so they are asked for on top of the
+    # quality. Left alone, the engine takes whatever it likes.
+    if ($Format -eq 'mp3') {
       if ($ffmpegPresent) {
-        # ffmpeg here, so a picked quality arrives as one file: video at or under that height plus the best audio
-        $ea = @('-f', ('bestvideo*[height<={0}]+bestaudio/best[height<={0}]/best' -f $MaxHeight)) + $ea
-        Say ('    asked for the best video at or under ' + $MaxHeight + 'p with its sound merged in')
+        $ea = @('-f', 'bestaudio/best', '-x', '--audio-format', 'mp3') + $ea
+        Say '    asked for the sound only, encoded as mp3'
       } else {
-        # Nothing can be joined without ffmpeg, and sites like YouTube no longer offer a file that carries both
-        # picture and sound, so asking for one fails outright. Take the two pieces at the size the person asked
-        # for and say plainly that they are pieces, not a video.
-        $ea = @('-f', ('bestvideo*[height<={0}]+bestaudio' -f $MaxHeight)) + $ea
-        Say ('    asked for the best picture at or under ' + $MaxHeight + 'p plus the best sound; this PC has no ffmpeg, so they arrive as separate files')
+        # mp3 encoding needs ffmpeg; without it the best sound track is saved as it is, and the window is told.
+        $ea = @('-f', 'bestaudio/best') + $ea
+        Say '    asked for the sound only, but this PC has no ffmpeg to encode it to mp3, so the best sound track is saved as it is'
+      }
+    } else {
+      # A picked quality has to be asked for by name: video at or under that height plus the best audio track,
+      # merged into one file. Without ffmpeg the engine falls back to one file that already carries sound, so the
+      # promise becomes "best single file at that size", not a lie.
+      if ($MaxHeight -gt 0) {
+        if ($ffmpegPresent) {
+          # ffmpeg here, so a picked quality arrives as one file: video at or under that height plus the best audio
+          $ea = @('-f', ('bestvideo*[height<={0}]+bestaudio/best[height<={0}]/best' -f $MaxHeight)) + $ea
+          Say ('    asked for the best video at or under ' + $MaxHeight + 'p with its sound merged in')
+        } else {
+          # Nothing can be joined without ffmpeg, and sites like YouTube no longer offer a file that carries both
+          # picture and sound, so asking for one fails outright. Take the two pieces at the size the person asked
+          # for and say plainly that they are pieces, not a video.
+          $ea = @('-f', ('bestvideo*[height<={0}]+bestaudio' -f $MaxHeight)) + $ea
+          Say ('    asked for the best picture at or under ' + $MaxHeight + 'p plus the best sound; this PC has no ffmpeg, so they arrive as separate files')
+        }
+      } elseif ($ffmpegPresent) {
+        # no quality picked but a container was: still merge picture and sound, so the container request has a
+        # merge to act on. The /best fallback keeps a single-file site working.
+        $ea = @('-f', 'bestvideo*+bestaudio/best') + $ea
+        Say '    asked for the best video with its sound merged in'
+      }
+      if ($Format -eq 'mkv' -or $Format -eq 'mp4') {
+        $ea = @('--merge-output-format', $Format) + $ea
+        Say ('    asked for the file as ' + $Format)
       }
     }
     if (-not $ffmpegPresent) {
